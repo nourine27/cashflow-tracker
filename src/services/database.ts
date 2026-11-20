@@ -1,4 +1,5 @@
 import type { Transaction, SyncStatus } from '../types';
+import { getCredentials } from './auth';
 
 const CLOSED_MONTHS_KEY = 'cashflow_closed_months';
 const AUTO_ADVANCE_KEY = 'cashflow_auto_advance';
@@ -118,8 +119,14 @@ class DB {
     this.notifyS({ syncing: true, lastSync: null, connected: true, error: null, queueLength: this.queue.length });
 
     try {
-        // First pull the latest from the cloud so we can merge
-        const res = await fetch('/api/data?t=' + Date.now());
+        const { password } = getCredentials();
+        const res = await fetch('/api/data?t=' + Date.now(), {
+            headers: { 'Authorization': 'Bearer ' + password }
+        });
+        if (res.status === 401) {
+            import('./auth').then(auth => { auth.logout(true); window.location.reload(); });
+            return;
+        }
         if (res.ok) {
             const cloudData = await res.json();
             if (Array.isArray(cloudData)) {
@@ -144,14 +151,21 @@ class DB {
             }
         }
 
-        // Push queue to cloud if there's anything
         if (this.queue.length > 0) {
             const payload = { operations: this.queue };
+            const { password } = getCredentials();
             const postRes = await fetch('/api/data?t=' + Date.now(), {
                 method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
+                headers: { 
+                    'Content-Type': 'application/json',
+                    'Authorization': 'Bearer ' + password
+                },
                 body: JSON.stringify(payload),
             });
+            if (postRes.status === 401) {
+                import('./auth').then(auth => { auth.logout(true); window.location.reload(); });
+                return;
+            }
             if (postRes.ok) {
                 this.queue = [];
                 this.persistLocal();
@@ -267,9 +281,13 @@ class DB {
         this.queue = [];
         // Force sync full data
         const payload = JSON.stringify(this.data);
+        const { password } = getCredentials();
         const res = await fetch('/api/data?t=' + Date.now(), {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
+          headers: { 
+              'Content-Type': 'application/json',
+              'Authorization': 'Bearer ' + password
+          },
           body: payload,
         });
         if (res.ok) {

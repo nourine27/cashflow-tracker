@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { login, changePassword, getCredentials, setCredentials } from '../services/auth';
+import { verifyAndLogin, changePasswordAsync, getCredentials, setCredentials } from '../services/auth';
 
 interface LoginProps {
   onLogin: () => void;
@@ -28,21 +28,24 @@ export default function Login({ onLogin }: LoginProps) {
     if (!username.trim() || !password) { setError('Please enter username and password'); return; }
     setError('');
     setLoading(true);
-    await new Promise(r => setTimeout(r, 400));
-    if (login(username.trim(), password)) {
+    const result = await verifyAndLogin(username.trim(), password);
+    if (result.success) {
       onLogin();
     } else {
-      setError('Invalid username or password');
+      setError(result.error || 'Invalid username or password');
     }
     setLoading(false);
   };
 
-  const handleChangePassword = (e: React.FormEvent) => {
+  const handleChangePassword = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!newPass.trim() || newPass.length < 4) { setError('Password must be at least 4 characters'); return; }
     if (!oldPass) { setError('Current password required'); return; }
     setError('');
-    if (changePassword(oldPass, newUser.trim() || username, newPass)) {
+    setLoading(true);
+    const result = await changePasswordAsync(oldPass, newUser.trim() || username, newPass);
+    setLoading(false);
+    if (result.success) {
       setUsername(newUser.trim() || username);
       setPassword(newPass);
       setView('login');
@@ -50,7 +53,7 @@ export default function Login({ onLogin }: LoginProps) {
       setSuccess('Password changed successfully');
       setTimeout(() => setSuccess(''), 3000);
     } else {
-      setError('Current password is incorrect');
+      setError(result.error || 'Current password is incorrect');
     }
   };
 
