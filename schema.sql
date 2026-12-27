@@ -6,6 +6,8 @@ CREATE TABLE IF NOT EXISTS transactions (
   type TEXT NOT NULL,
   paymentMethod TEXT NOT NULL,
   month TEXT NOT NULL,
-  year INTEGER NOT NULL
+  year INTEGER NOT NULL,
+  incomeKind TEXT,
+  budgetBucket TEXT,
+  allocationMonth TEXT
 );
-
