@@ -15,73 +15,52 @@ import {
   formatMonthKey,
   getEffectiveMonthKey,
   isNewBudgetMonth,
-  resolveBudgetBucket,
-  resolveIncomeKind,
   type AllocationKey,
 } from './utils/budget';
 
 const MONTH_ORDER = [...MONTH_NAMES];
 
-const SAVINGS_CARD_ROWS: Array<{ key: AllocationKey; label: string; pct: number; subtitle: string }> = [
+const SAVINGS_CARD_ROWS: Array<{
+  key: AllocationKey;
+  label: string;
+  pillLabel: string;
+  pillClass: string;
+  pct: number;
+  subtitle: string;
+}> = [
   {
     key: 'essentials',
     label: 'Basic Expenses',
+    pillLabel: 'Essentials',
+    pillClass: 'bg-sky-100 text-sky-700 dark:bg-sky-900/50 dark:text-sky-300',
     pct: 60,
     subtitle: 'Rent, groceries, pharmacy, baby, bills, transport, Tabby/Tamara',
   },
   {
     key: 'emergency',
     label: 'Emergency Fund',
+    pillLabel: 'Emergency',
+    pillClass: 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/50 dark:text-emerald-300',
     pct: 10,
     subtitle: 'Savings & reserve transfers',
   },
   {
     key: 'investment',
     label: 'Investment & Growth',
+    pillLabel: 'Investment',
+    pillClass: 'bg-violet-100 text-violet-700 dark:bg-violet-900/50 dark:text-violet-300',
     pct: 20,
     subtitle: 'Courses, tools, software, assets',
   },
   {
     key: 'entertainment',
     label: 'Entertainment',
+    pillLabel: 'Entertainment',
+    pillClass: 'bg-amber-100 text-amber-700 dark:bg-amber-900/50 dark:text-amber-300',
     pct: 10,
     subtitle: 'Dining out, delivery, mall, treats, barber',
   },
 ];
-
-const INCOME_KIND_LABELS: Record<IncomeKind, string> = {
-  earned_salary: 'Salary',
-  side_income: 'Side Income',
-  opening_balance: 'Opening Bal',
-  refund: 'Refund',
-  loan_advance: 'Loan/Adv',
-};
-
-const BUCKET_LABELS: Record<BudgetBucket, string> = {
-  essentials: 'Essentials',
-  emergency: 'Savings Goal',
-  investment: 'Investment',
-  entertainment: 'Entertainment',
-  debt: 'Debt',
-  transfer_internal: 'Internal',
-};
-
-const BUCKET_BADGE_CLASSES: Record<BudgetBucket, string> = {
-  essentials: 'bg-sky-100 text-sky-700 dark:bg-sky-900/50 dark:text-sky-300',
-  emergency: 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/50 dark:text-emerald-300',
-  investment: 'bg-violet-100 text-violet-700 dark:bg-violet-900/50 dark:text-violet-300',
-  entertainment: 'bg-amber-100 text-amber-700 dark:bg-amber-900/50 dark:text-amber-300',
-  debt: 'bg-rose-100 text-rose-700 dark:bg-rose-900/50 dark:text-rose-300',
-  transfer_internal: 'bg-slate-200 text-slate-600 dark:bg-slate-700 dark:text-slate-300',
-};
-
-const INCOME_BADGE_CLASSES: Record<IncomeKind, string> = {
-  earned_salary: 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/50 dark:text-emerald-300',
-  side_income: 'bg-teal-100 text-teal-700 dark:bg-teal-900/50 dark:text-teal-300',
-  opening_balance: 'bg-slate-200 text-slate-600 dark:bg-slate-700 dark:text-slate-300',
-  refund: 'bg-cyan-100 text-cyan-700 dark:bg-cyan-900/50 dark:text-cyan-300',
-  loan_advance: 'bg-orange-100 text-orange-700 dark:bg-orange-900/50 dark:text-orange-300',
-};
 
 function Toast({ message, type, onClose }: { message: string; type: 'success' | 'error'; onClose: () => void }) {
   useEffect(() => {
@@ -129,51 +108,6 @@ function CurrencyConverter({ amount }: { amount: number }) {
         </div>
       )}
     </button>
-  );
-}
-
-function RowMetaBadges({ tx, currentMonthKey }: { tx: Transaction; currentMonthKey: string }) {
-  const isIncome = tx.type === 'Income' || tx.amount > 0;
-  const effectiveKey = getEffectiveMonthKey(tx);
-  const nativeKey = formatMonthKey(tx.year, tx.month);
-  const isReallocated = Boolean(tx.allocationMonth && tx.allocationMonth !== nativeKey);
-
-  if (isIncome) {
-    const kind = resolveIncomeKind(tx);
-    return (
-      <span className="inline-flex items-center gap-1 ml-1.5 flex-wrap">
-        {kind && (
-          <span
-            title={tx.incomeKind ? 'Manual income tag' : 'Auto-classified income tag'}
-            className={`text-[9px] font-semibold px-1.5 py-0.5 rounded ${INCOME_BADGE_CLASSES[kind]}`}
-          >
-            {INCOME_KIND_LABELS[kind]}
-          </span>
-        )}
-        {isReallocated && (
-          <span className="text-[9px] font-mono px-1.5 py-0.5 rounded bg-indigo-100 text-indigo-700 dark:bg-indigo-900/50 dark:text-indigo-300">
-            → {effectiveKey === currentMonthKey ? effectiveKey : tx.allocationMonth}
-          </span>
-        )}
-      </span>
-    );
-  }
-
-  const bucket = resolveBudgetBucket(tx);
-  return (
-    <span className="inline-flex items-center gap-1 ml-1.5 flex-wrap">
-      <span
-        title={tx.budgetBucket ? 'Manual budget bucket' : 'Auto-classified budget bucket'}
-        className={`text-[9px] font-semibold px-1.5 py-0.5 rounded ${BUCKET_BADGE_CLASSES[bucket]}`}
-      >
-        {BUCKET_LABELS[bucket]}
-      </span>
-      {isReallocated && (
-        <span className="text-[9px] font-mono px-1.5 py-0.5 rounded bg-indigo-100 text-indigo-700 dark:bg-indigo-900/50 dark:text-indigo-300">
-          → {tx.allocationMonth}
-        </span>
-      )}
-    </span>
   );
 }
 
@@ -225,7 +159,12 @@ function SavingsAllocationCard({ monthTransactions }: { monthTransactions: Trans
                           ({items.length} {items.length === 1 ? 'item' : 'items'})
                         </span>
                       </div>
-                      <div className="text-[10px] text-slate-500 dark:text-slate-400 pl-3.5">{row.subtitle}</div>
+                      <div className="flex items-center flex-wrap gap-1.5 pl-3.5 mt-0.5">
+                        <span className={`text-[10px] font-semibold px-1.5 py-0.5 rounded shrink-0 ${row.pillClass}`}>
+                          {row.pillLabel}
+                        </span>
+                        <span className="text-[10px] text-slate-500 dark:text-slate-400">{row.subtitle}</span>
+                      </div>
                     </td>
                     <td className="py-2 text-center text-slate-500 dark:text-slate-400">{row.pct}%</td>
                     <td className="py-2 text-right font-mono font-semibold text-slate-700 dark:text-slate-300">
@@ -251,9 +190,6 @@ function SavingsAllocationCard({ monthTransactions }: { monthTransactions: Trans
                                   <span className="font-mono text-slate-400">{item.tx.date}</span>
                                   {' — '}
                                   <span>{item.tx.description}</span>
-                                  {item.isAutoFallback && (
-                                    <span className="ml-1.5 text-[9px] font-mono text-amber-600 dark:text-amber-400">[auto]</span>
-                                  )}
                                 </span>
                                 <span className="font-mono font-semibold shrink-0">{item.amountAbs.toFixed(2)}</span>
                               </li>
@@ -600,9 +536,8 @@ function MobileTransactionCard({
               {tx.amount > 0 ? 'Income' : 'Expense'}
             </span>
           </div>
-          <p className="text-sm font-medium text-slate-800 dark:text-slate-200">
+          <p className="text-sm font-medium text-slate-800 dark:text-slate-200 break-words">
             {tx.description}
-            {showNewMeta && <RowMetaBadges tx={tx} currentMonthKey={currentMonthKey} />}
           </p>
           <div className="flex items-center gap-2 mt-1 relative">
             <span className={`text-sm font-bold font-mono ${tx.amount > 0 ? 'text-green-600 dark:text-green-400' : 'text-red-500 dark:text-red-400'}`}>
@@ -770,7 +705,6 @@ function DesktopTransactionRow({
       <td className="px-3 py-2.5 text-xs font-mono text-slate-500 dark:text-slate-400 whitespace-nowrap">{tx.date}</td>
       <td className="px-3 py-2.5 text-sm font-medium text-slate-700 dark:text-slate-300">
         {tx.description}
-        {showNewMeta && <RowMetaBadges tx={tx} currentMonthKey={currentMonthKey} />}
       </td>
       <td className="px-3 py-2.5">
         <span className={`text-sm font-bold font-mono ${tx.amount > 0 ? 'text-green-600 dark:text-green-400' : 'text-red-500 dark:text-red-400'}`}>
